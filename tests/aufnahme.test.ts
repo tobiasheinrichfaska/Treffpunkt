@@ -211,3 +211,37 @@ test('the evaluation shows how far each app has used its limit and the devices a
     geraeteGesamtMax: 300,
   });
 });
+
+test('known limit: after a restart the register is empty, so a new tenant can take the free place before the old tenant is seen again (documented, docs/sicherheit.md)', async () => {
+  const e = entwicklerPaar();
+  const vor = aufbauen({ mandanten: { azp: 1, tkd: 0 }, entwickler: { schluessel: [e.roh] } });
+  const alt = await einschreiben(vor, 'azp');
+  // the same secret and clock, an empty register: what a restart at bunny gives
+  const nach = aufbauen({
+    schluessel: vor.schluessel,
+    mandanten: { azp: 1, tkd: 0 },
+    entwickler: { schluessel: [e.roh] },
+  });
+  const ticket = gruenderAusstellen(e.privat, {
+    app: 'azp',
+    mandant: '2',
+    bis: jetztS(nach) + 600,
+  });
+  const neu = await post(
+    nach,
+    'einschreiben',
+    { gruender: ticket, geraetSchluessel: neuesGeraet().paar.roh },
+    { herkunft: AZP },
+  );
+  assert.equal(neu.status, 201, 'the register does not know the old tenant yet');
+  // the old device reports in: it is taken as it is (no gate on a device with a valid access) …
+  assert.equal((await post(nach, 'ping', {}, { zugang: alt.zugang, herkunft: AZP })).status, 200);
+  // … so the app now holds two tenants against its limit of one, until the next restart
+  const t = auswertungAusstellen(e.privat, jetztS(nach) + 300);
+  const r = await post(nach, 'auswertung', { ticket: t }, { herkunft: null });
+  assert.deepEqual((r.daten['aufnahme'] as { apps: unknown[] }).apps[1], {
+    app: 'azp',
+    mandantenMax: 1,
+    mandanten: 2,
+  });
+});

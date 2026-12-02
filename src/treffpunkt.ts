@@ -134,6 +134,7 @@ export const FEHLER = {
   verbraucht: [409, 'Nachweis oder Einladung schon benutzt'],
   'zu-viele-einschreibungen': [429, 'Gerade zu viele neue Geräte – später noch einmal'],
   'zu-viele-einladungen': [429, 'Zu viele Einladungen – später noch einmal'],
+  'zu-viele-sperren': [429, 'Zu viele Sperren – später noch einmal'],
   'klingeln-ungueltig': [400, 'Klingeln nicht lesbar oder kein bekannter Push-Dienst'],
   'klingeln-zu-oft': [429, 'Zu oft angeklingelt – höchstens 60 je Stunde'],
   'push-dienst': [502, 'Push-Dienst nicht erreicht'],
@@ -592,8 +593,8 @@ export function treffpunktAnlegen(u: Umgebung): Treffpunkt {
     if (alt && app.streng.has(mandant)) return fehler('neue-fassung-noetig', herkunft);
     // Access `z1` carries no tenant (it means tenant `1`) and is issued only there, and not where
     // only the new procedure holds; everywhere else the certificate, so a key is needed.
-    const mitZugang = mandant === ALT_MANDANT && !app.streng.has(mandant);
-    if (schluessel === undefined && !mitZugang) return fehler('unlesbar', herkunft);
+    const altesTicket = mandant === ALT_MANDANT && !app.streng.has(mandant);
+    if (schluessel === undefined && !altesTicket) return fehler('unlesbar', herkunft);
     if (marke !== undefined && verbraucht.has(marke)) return fehler('verbraucht', herkunft);
     const scope = scopeVon(app.id, mandant);
     const bekannte = register.get(scope);
@@ -629,7 +630,7 @@ export function treffpunktAnlegen(u: Umgebung): Treffpunkt {
     else register.set(scope, new Map([[geraet, eintrag]]));
     const antwortDaten: Record<string, unknown> = { geraet };
     let ende: number;
-    if (mitZugang) {
+    if (altesTicket) {
       const z = zugangAusstellen(u.schluessel, app.id, geraet, jetztS);
       antwortDaten['zugang'] = z.zugang;
       ende = z.bis;
@@ -878,7 +879,7 @@ export function treffpunktAnlegen(u: Umgebung): Treffpunkt {
     if (z.verfahren === 'alt') altZuletzt.set(z.scope, taktMs);
   }
 
-  function geraeteBehandeln(z: Ich, herkunft: string, jetztMs: number): Antwort {
+  function geraeteBehandeln(z: Ich, herkunft: string): Antwort {
     // Who sees which devices: the office all of its tenant, a `lb:<id>` device its own, others
     // only themselves.
     const karte = register.get(z.scope) ?? new Map<string, Eintrag>();
@@ -898,7 +899,6 @@ export function treffpunktAnlegen(u: Umgebung): Treffpunkt {
         verfahren: e.verfahren,
         ...(e.p === undefined ? {} : { p: e.p }),
       }));
-    void jetztMs;
     return antwort(200, { geraete: liste, hoechstens: grenzen.geraeteJeMandant }, herkunft);
   }
 
@@ -914,7 +914,7 @@ export function treffpunktAnlegen(u: Umgebung): Treffpunkt {
       return fehler('rolle-nicht-erlaubt', herkunft);
     }
     if (!sperren.erlaubt(`${z.app}|${z.geraet}`, taktMs))
-      return fehler('zu-viele-einladungen', herkunft);
+      return fehler('zu-viele-sperren', herkunft);
     const liste = sperrenFuer(z.scope);
     if (!liste.has(ziel) && liste.size >= grenzen.sperrlisteJeMandant) {
       return fehler('sperrliste-voll', herkunft);
@@ -1035,7 +1035,7 @@ export function treffpunktAnlegen(u: Umgebung): Treffpunkt {
         // Only a device with a certificate may look at or block devices: the old access is a bearer
         // value anybody could have taken.
         if (z.verfahren !== 'neu') return fehler('rolle-nicht-erlaubt', herkunft);
-        return geraeteBehandeln(z, herkunft, jetztMs);
+        return geraeteBehandeln(z, herkunft);
       case 'sperren':
         if (z.verfahren !== 'neu') return fehler('rolle-nicht-erlaubt', herkunft);
         return sperrenBehandeln(roh, z, herkunft, taktMs);

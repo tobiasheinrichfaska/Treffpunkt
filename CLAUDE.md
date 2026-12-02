@@ -206,6 +206,13 @@ with that key (`einladungAusstellen` in `src/zugang.ts`), then
 - **One proof key for both apps:** `tkd` and `azp` share the login scripts' key pair (one per
   bunny account, Testumgebung). A proof says which app it is for; a leaked private key would let
   someone enrol devices for both (they still see no data without the app's own trust).
+- **After a restart the limits of groups (`mandanten`) and devices are not enforced for devices that
+  report in again:** the register is empty, so a founder ticket or password can open a new tenant
+  first, and the old tenant's devices are then taken as they are (two tenants at limit 1 until the
+  next restart; test in `tests/aufnahme.test.ts`; `docs/sicherheit.md`).
+- **Password attempts (20 per app and hour) and evaluation requests are counted before they are
+  checked and per app, not per source** (no IPs): flooding them blocks the password enrolment or
+  the evaluation for the hour; devices' own ways are unaffected (`docs/sicherheit.md`).
 - **Blocking a device** needs a new image (`gesperrt` in `apps.json`) or a new secret (everyone
   enrols again).
 - **A request whose headers take over 10 s** gets Node's bare 408 without CORS (the app treats it as a

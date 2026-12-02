@@ -323,6 +323,19 @@ nicht mehr.
 - **Schlüsselring:** `TREFFPUNKT_SCHLUESSEL_ALT` (`<wert>@<JJJJ-MM-TT>`) lässt einen alten Geheimwert bis zu diesem Datum weiter prüfen (nie unterschreiben, danach von selbst wirkungslos),
   damit ein regelmäßiger Wechsel nicht alle Geräte hinauswirft (`docs/bereitstellen.md`).
 - **Die Höchstzahl 50 gilt nach einem Neustart erst wieder, wenn die Geräte sich melden.**
+- **Mandantenlimit und Geräte-Obergrenze nach einem Neustart:** Das Register ist leer; ein Gerät mit gültigem
+  Zugang oder Zertifikat wird beim ersten Melden ohne Prüfung dieser Grenzen eingetragen (`gesehen`). Ein Gründerticket
+  oder Passwort kann deshalb im Fenster nach dem Neustart einen *neuen* Mandanten anlegen, bevor der alte sich meldet;
+  danach hat die App mehr Mandanten als `mandanten` bis zum nächsten Neustart (Test: `aufnahme.test.ts`
+  „known limit: after a restart…“). Das braucht ein gültiges Ticket bzw. Passwort (Tobias' Schlüssel); Beschränkung
+  der Tiefe: je Mandant höchstens doppelt so viele Geräte wie erlaubt. Kein Umbau (er bräuchte Speicher: Entscheidung
+  zum dauerhaften Speicher oben).
+- **Verfügbarkeit der Zulassungswege (kein Zähler je Quelle):** Der Treffpunkt liest keine IPs. Versuche mit dem
+  Entwicklerpasswort (20 je App und Stunde) werden vor der Prüfung gezählt, die Auswertung (`*auswertung`, wie das
+  Einschreiben je Stunde) vor der Prüfung des Tickets. Wer Versuche schickt, kann beides für die Stunde aufbrauchen:
+  dann sind für diese App das Passwort-Einschreiben bzw. die Auswertung gesperrt (Antwort
+  `zu-viele-einschreibungen`). Die Wege der Geräte (Zertifikat, Einladung) sind davon nicht betroffen. Gewollt: sonst
+  ließe sich das Passwort durch Raten prüfen. Abhilfe: warten oder neu starten.
 - **Ein Gerät mit altem Ticket kann beim Erneuern einen eigenen Schlüssel einsetzen** und bekommt dafür
   ein Zertifikat unter seiner Kennung; wer ein altes Ticket stiehlt, kann das auch. Danach gelten
   beide, bis das alte abläuft. Erst `streng` schließt das.
