@@ -52,7 +52,7 @@ const MIN_SCHLUESSEL_BYTES = 32;
 
 export class KonfigurationFehler extends Error {}
 
-/** A login script's public key from its raw form (as `npm run nachweis-schluessel` prints it). */
+/** A login script's public key from its raw form (as the key tool of the login script in the repo Testumgebung prints it). */
 export function oeffentlicherSchluessel(text: string): KeyObject {
   const roh = ROHSCHLUESSEL.test(text) ? Buffer.from(text, 'base64url') : undefined;
   if (!roh || roh.length !== 65 || roh[0] !== 0x04) {

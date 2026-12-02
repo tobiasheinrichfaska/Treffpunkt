@@ -100,12 +100,21 @@ abgelehnt wurde, bleibt gültig.
    verweigert den Start bei einer falschen Form.
 2. Dauerhaft: `mandanten` in `apps.json` ändern (Pull Request, mergen, Image, Tag umstellen) und die Variable wieder
    entfernen. Die Variable gewinnt gegen die Datei, solange sie gesetzt ist.
-   **App-Liste aus der Umgebung:** statt der Datei kann die Umgebungsvariable `TREFFPUNKT_APPS_JSON` den Inhalt
-   der `apps.json` selbst tragen (gleich streng gelesen, keine Geheimwerte darin; eine Fehlermeldung nennt nie etwas aus dem Inhalt; öffentliche Schlüssel dürfen
-   hinein). Zugleich mit `TREFFPUNKT_APPS` (Pfad), leer oder ungültig: der Treffpunkt startet nicht. Ohne die
-   Variable bleibt alles wie bisher; `TREFFPUNKT_MANDANTEN` wirkt weiter darauf.
+   Die App-Liste selbst: siehe den nächsten Abschnitt.
 3. Danach das Gründerticket oder die Einladung des ersten Büro-Geräts der neuen App; `npm run entwickler --
    auswertung` zeigt `aufnahme` (Grenze und Belegung je App) und die Geräte insgesamt (Grenze 300).
+
+## Umgebungsvariablen des Treffpunkts: App-Liste, Port
+
+- **`TREFFPUNKT_APPS_JSON`:** statt der Datei `konfiguration/apps.json` trägt diese Variable deren Inhalt selbst
+  (gleich streng gelesen, keine Geheimwerte darin; eine Fehlermeldung nennt nie etwas aus dem Inhalt;
+  öffentliche Schlüssel dürfen hinein). Zugleich mit `TREFFPUNKT_APPS` (Pfad), leer oder ungültig: der
+  Treffpunkt startet nicht. Ohne die Variable bleibt alles wie bisher; `TREFFPUNKT_MANDANTEN` wirkt weiter darauf.
+- **`TREFFPUNKT_APPS`:** Pfad einer anderen `apps.json` (Vorgabe: die Datei im Image). Nicht zugleich mit
+  `TREFFPUNKT_APPS_JSON`.
+- **`PORT`:** Port im Container (Vorgabe 8080, erlaubt 1–65535, sonst startet der Treffpunkt nicht).
+- **`TREFFPUNKT_ENTWICKLER_DATEI`:** gehört nicht zum Container, sondern zum Werkzeug am eigenen PC
+  (`npm run entwickler`): Pfad der Schlüsseldatei, Vorgabe `~/.treffpunkt/entwickler.pem`, oder `--datei`.
 
 ## Den Geheimwert wechseln, ohne dass alle neu einschreiben (Schlüsselring)
 
@@ -169,7 +178,9 @@ npm run probe -- --host https://<hostname>
 Mit einer Einladung: auf einem Testgerät, das sich am Treffpunkt eingeschrieben hat, im Trainerbuch
 „Meine Daten“ → „Neues Gerät für mich“ → „Neues Gerät einrichten“ und den angezeigten Link kopieren (er
 trägt die Treffpunkt-Einladung; sie gilt 10 Minuten und einmal — die Probe verbraucht sie, mit diesem
-Link also kein Gerät mehr einrichten). Die Probe nimmt den Link oder die Einladung `e1.…` selbst:
+Link also kein Gerät mehr einrichten). Die Probe nimmt den Link oder die Einladung `e1.…` selbst. Eine Einladung `e2.…` nimmt sie nicht: dazu
+braucht ein Gerät einen eigenen Schlüssel und einen Besitznachweis bei jeder Anfrage, der Ablauf der Probe
+(Zugang als Träger-Wert) trägt das nicht; sie läuft über das alte Verfahren (`e1`, solange `streng` aus ist):
 
 ```bash
 npm run probe -- --host https://<hostname> --einladung '<link>'
