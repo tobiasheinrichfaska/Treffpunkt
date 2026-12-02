@@ -342,6 +342,50 @@ test('founder ticket: a first device of a new tenant, office role, introduced by
   );
 });
 
+test('evaluation ticket: at most 300 s (+60 s margin) ahead; the founder ticket keeps its hour', async () => {
+  const e = entwicklerPaar();
+  const a = aufbauen({ entwickler: { schluessel: [e.roh] } });
+  const ausw = async (plus: number) =>
+    art(
+      await post(
+        a,
+        'auswertung',
+        { ticket: auswertungAusstellen(e.privat, jetztS(a) + plus) },
+        { herkunft: null },
+      ),
+    );
+  assert.equal(await ausw(3600), 'entwickler-abgelaufen');
+  assert.equal(await ausw(361), 'entwickler-abgelaufen');
+  const ok = await post(
+    a,
+    'auswertung',
+    { ticket: auswertungAusstellen(e.privat, jetztS(a) + 360) },
+    { herkunft: null },
+  );
+  assert.equal(ok.status, 200, JSON.stringify(ok.daten));
+  const g = await post(a, 'einschreiben', {
+    gruender: gruenderAusstellen(e.privat, { app: 'tkd', mandant: '2', bis: jetztS(a) + 3600 }),
+    geraetSchluessel: neuesGeraet().paar.roh,
+  });
+  assert.equal(g.status, 201, JSON.stringify(g.daten));
+});
+
+test('founder and evaluation tickets are single-use in RAM only: a new Treffpunkt on the same clock takes them again', async () => {
+  const e = entwicklerPaar();
+  const a = aufbauen({ entwickler: { schluessel: [e.roh] } });
+  const g = gruenderAusstellen(e.privat, { app: 'tkd', mandant: '2', bis: jetztS(a) + 600 });
+  const t = auswertungAusstellen(e.privat, jetztS(a) + 300);
+  const gerät = () => ({ gruender: g, geraetSchluessel: neuesGeraet().paar.roh });
+  assert.equal((await post(a, 'einschreiben', gerät())).status, 201);
+  assert.equal(art(await post(a, 'einschreiben', gerät())), 'verbraucht');
+  assert.equal((await post(a, 'auswertung', { ticket: t }, { herkunft: null })).status, 200);
+  assert.equal(art(await post(a, 'auswertung', { ticket: t }, { herkunft: null })), 'verbraucht');
+  // A restart empties the list: the same tickets work again inside their time.
+  const b = aufbauen({ entwickler: { schluessel: [e.roh] } });
+  assert.equal((await post(b, 'einschreiben', gerät())).status, 201);
+  assert.equal((await post(b, 'auswertung', { ticket: t }, { herkunft: null })).status, 200);
+});
+
 test('founder ticket: refused with another key, when expired, too long-lived, without a key or for another origin', async () => {
   const e = entwicklerPaar();
   const a = aufbauen({ entwickler: { schluessel: [e.roh] } });
