@@ -301,7 +301,7 @@ Mandanten, ein `lb:<id>`-Gerät seine eigenen (auch sich), jedes Gerät sich sel
 `rolle-nicht-erlaubt`). Antwort `{"geraet", "gesperrt": true}`. Ein gesperrtes Gerät bekommt bei **jeder**
 Anfrage 403 `gesperrt` (anders als `zugang-abgelaufen` und `neue-fassung-noetig`); es gilt für das
 Zertifikat und für ein altes Ticket. Gehalten 90 Tage (so lange kann ein altes Ticket gelten; ein Zertifikat höchstens 60), nur im Arbeitsspeicher; 30 Sperren je Gerät und
-Stunde, 500 je Mandant (`sperrliste-voll`).
+Stunde (`zu-viele-sperren`, 429), 500 je Mandant (`sperrliste-voll`).
 
 **`auswertung`**, Körper `{"ticket": "a1.…"}`, vom Entwickler signiert (höchstens 5 Minuten + 60 s Spielraum, einmal; nur im RAM, nach einem Neustart bis zum Ablauf wieder nutzbar), ohne
 `Origin` erlaubt (sein Werkzeug hat keine Seite): `{"laufzeitS", "mandanten": [{"app", "mandant", "geraete",
