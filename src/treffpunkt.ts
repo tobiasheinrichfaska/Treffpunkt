@@ -145,7 +145,6 @@ export const FEHLER = {
   'aufnahme-geschlossen': [403, 'Für diese App nimmt der Treffpunkt keine neue Gruppe auf'],
   'treffpunkt-voll': [503, 'Treffpunkt voll – es werden keine neuen Geräte aufgenommen'],
   'rolle-nicht-erlaubt': [403, 'Dafür fehlt dem Gerät die Rolle'],
-  'geraet-unbekannt': [404, 'Gerät unbekannt'],
   'sperrliste-voll': [503, 'Sperrliste voll'],
   'entwickler-nicht-eingerichtet': [403, 'Entwicklerzugang ist nicht eingerichtet'],
   'entwickler-ungueltig': [403, 'Entwicklerzugang nicht echt'],
