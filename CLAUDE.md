@@ -168,7 +168,7 @@ npm ci
 npm run typecheck
 npm run lint
 npm run format:check
-npm test            # 187 tests on 2026-12-02
+npm test            # 189 tests on 2026-12-02
 ```
 
 Local end-to-end: start `TREFFPUNKT_SCHLUESSEL=… PORT=18080 node src/server.ts`, make an invitation
