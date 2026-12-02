@@ -193,6 +193,7 @@ with that key (`einladungAusstellen` in `src/zugang.ts`), then
 - **Image tags can be overwritten:** only the job „Image“ (push to `main`) has `packages: write`, but a
   PR of this repo could edit the workflow and push a tag; Freigabe checks no digest
   (`docs/sicherheit.md`, § 5).
+- **Single use of founder and evaluation tickets is kept in RAM only:** after a restart a `g1` (up to about 1 h) or an `a1` (about 6 min) can be taken again within its time.
 - **Single use of proofs and invitations is kept in RAM:** after a restart one could be taken again
   within its time (≤ 6 / 10 minutes).
 - **No limit per IP** (the Treffpunkt reads no IPs); floods without access are left to bunny's edge.

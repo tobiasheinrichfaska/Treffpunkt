@@ -25,6 +25,8 @@ export const ZERTIFIKAT_TAGE = 60;
 export const BESITZ_SPIELRAUM_S = 120;
 /** A founder or evaluation ticket lives at most this long (plus the clocks' margin). */
 export const ENTWICKLER_HOECHSTENS_S = 3600;
+/** An evaluation ticket lives at most this long (plus the same margin): the tool asks for 300 s. */
+export const AUSWERTUNG_HOECHSTENS_S = 300;
 export const ENTWICKLER_SPIELRAUM_S = 60;
 
 /** The tenant of everything issued before tenants existed (auftrag-zulassung B 3). */
@@ -236,8 +238,8 @@ function entwicklerEcht(schluessel: readonly KeyObject[], kopf: string, signatur
   });
 }
 
-function entwicklerFrist(bis: number, jetztS: number): boolean {
-  return bis > jetztS && bis <= jetztS + ENTWICKLER_HOECHSTENS_S + ENTWICKLER_SPIELRAUM_S;
+function entwicklerFrist(bis: number, jetztS: number, hoechstens: number): boolean {
+  return bis > jetztS && bis <= jetztS + hoechstens + ENTWICKLER_SPIELRAUM_S;
 }
 
 export function gruenderPruefen(
@@ -253,7 +255,8 @@ export function gruenderPruefen(
     return { fehler: 'entwickler-ungueltig' };
   }
   const bis = Number(bisText);
-  if (!entwicklerFrist(bis, jetztS)) return { fehler: 'entwickler-abgelaufen' };
+  if (!entwicklerFrist(bis, jetztS, ENTWICKLER_HOECHSTENS_S))
+    return { fehler: 'entwickler-abgelaufen' };
   return { app, mandant, bis, n };
 }
 
@@ -270,7 +273,8 @@ export function auswertungPruefen(
     return { fehler: 'entwickler-ungueltig' };
   }
   const bis = Number(bisText);
-  if (!entwicklerFrist(bis, jetztS)) return { fehler: 'entwickler-abgelaufen' };
+  if (!entwicklerFrist(bis, jetztS, AUSWERTUNG_HOECHSTENS_S))
+    return { fehler: 'entwickler-abgelaufen' };
   return { bis, n };
 }
 

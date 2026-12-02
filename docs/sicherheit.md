@@ -157,6 +157,8 @@ refusal, never an id or content“, „an internal error answers 500 and logs on
   bunny.
 - **Rest:** Nach einem Neustart ist diese Liste leer. Ein Nachweis (≤ 6 min) oder eine Einladung (10
   min) könnte innerhalb seiner Frist noch einmal genommen werden — aber nur von dem, der ihn hat.
+  Dasselbe gilt für Gründerticket (bis etwa 1 Stunde) und Auswertungsticket (etwa 6 Minuten): „einmal“ gilt nur im
+  RAM, nach einem Neustart sind sie innerhalb ihrer Frist wieder nutzbar (Test: „founder and evaluation tickets…“).
 
 ## Regeln und ihre Tests
 
@@ -282,7 +284,7 @@ mindestens einen Test.
 | Sperre wirkt auf Zertifikat und altes Ticket, ist nicht „abgelaufen“; Einladung eines Gesperrten gilt nicht; Sperrliste und Sperren je Stunde begrenzt | `zulassung.test.ts` „blocking: the office blocks…“, „blocking reaches a device with the old access“, „the list of blocked devices…“ |
 | Zertifikat 60 Tage; Sperre hält, ohne dass das Gerät erneuern kann; Schlüsselring prüft alt, stellt nur neu aus | `zulassung.test.ts` „a certificate lives 60 days…“, „a block is not renewed away…“, „the ring of secrets…“, `start.test.ts` |
 | Höchstzahl Geräte je Mandant; Register räumt nach 90 Tagen auf | `zulassung.test.ts` „a tenant holds at most 50 devices“, „a device nobody has heard from…“ |
-| Gründerticket und Auswertung: nur mit dem Entwicklerschlüssel, höchstens eine Stunde bzw. 5 Minuten, einmal | `zulassung.test.ts` „founder ticket…“, „the evaluation…“ |
+| Gründerticket und Auswertung: nur mit dem Entwicklerschlüssel, höchstens eine Stunde bzw. 5 Minuten (+ 60 s Spielraum), einmal (nur im RAM: nach einem Neustart wieder nutzbar, solange die Frist läuft) | `zulassung.test.ts` „founder ticket…“, „evaluation ticket: at most 300 s…“, „founder and evaluation tickets are single-use in RAM only…“, „the evaluation…“ |
 | Entwicklerpasswort: nur der Hash, Ablauf, Anzahl, nur solange der Mandant leer ist, Versuche begrenzt | `zulassung.test.ts` „developer password…“, `konfiguration.test.ts` |
 | `streng`: nur das neue Verfahren, „Neue Fassung nötig“ statt „gesperrt“ | `zulassung.test.ts` „`streng` for a tenant…“ |
 | Schlüssel des Entwicklers nie in einem Repo | `entwickler.test.ts` |
