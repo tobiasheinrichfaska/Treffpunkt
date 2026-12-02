@@ -311,3 +311,13 @@ test('harmless edits keep the rules: comments, the order of the condition', () =
     assert.deepEqual(verstoesse(harmlos), [], harmlos);
   }
 });
+
+test('the check runs for pushes to main and test only, and the package still only for main', () => {
+  assert.match(DATEI, /^ {4}branches: \[main, test\]$/m);
+  // A push to `test` runs „Tests“, but the writing job keeps its main-only condition.
+  const ohneTest = DATEI.replace('branches: [main, test]', 'branches: [main]');
+  assert.notEqual(ohneTest, DATEI);
+  assert.deepEqual(verstoesse(DATEI), []);
+  const jedeBranch = DATEI.replace('branches: [main, test]', "branches: ['**']");
+  assert.doesNotMatch(jedeBranch, /branches: \[main, test\]/);
+});

@@ -973,6 +973,33 @@ test('`streng` for a tenant: only the new procedure; the old gets „new version
   assert.equal((await einschreiben(a, 'azp')).zugang.startsWith('z1.azp.'), true);
 });
 
+test('an app only on the new procedure from the start: no proof key, founder ticket, then invitation', async () => {
+  const e = entwicklerPaar();
+  const a = aufbauen({
+    ohneNachweisTkd: true,
+    streng: { tkd: ['1'] },
+    entwickler: { schluessel: [e.roh] },
+  });
+  assert.equal(a.apps.get('tkd')?.nachweisSchluessel.length, 0);
+  // The login script's proof is no way in (no key set up for the app).
+  assert.equal(
+    art(await einschreibenMitSchluessel(a, neuesGeraet())),
+    'nachweis-nicht-eingerichtet',
+  );
+  const g = neuesGeraet();
+  const erst = await einschreibenMitGruender(a, g, e, '1');
+  assert.equal(erst.status, 201, JSON.stringify(erst.daten));
+  assert.equal(g.rolle, 'buero');
+  assert.equal(g.zugang, undefined);
+  assert.equal((await postNeu(a, g, 'ping', {})).status, 200);
+  const weiteres = await eingeladen(a, g, 'lb:anna');
+  assert.equal(weiteres.zugang, undefined);
+  assert.equal(weiteres.rolle, 'lb:anna');
+  assert.equal((await postNeu(a, weiteres, 'ping', {})).status, 200);
+  const liste = await postNeu(a, g, 'geraete', {});
+  assert.equal((liste.daten['geraete'] as unknown[]).length, 2);
+});
+
 test('`streng` turns a device with an old access away at once, also one issued before', async () => {
   // Built in two steps: the same secret, once without and once with `streng`.
   const vorher = aufbauen();
