@@ -101,7 +101,7 @@ abgelehnt wurde, bleibt gültig.
 2. Dauerhaft: `mandanten` in `apps.json` ändern (Pull Request, mergen, Image, Tag umstellen) und die Variable wieder
    entfernen. Die Variable gewinnt gegen die Datei, solange sie gesetzt ist.
    **App-Liste aus der Umgebung:** statt der Datei kann die Umgebungsvariable `TREFFPUNKT_APPS_JSON` den Inhalt
-   der `apps.json` selbst tragen (gleich streng gelesen, keine Geheimwerte darin; öffentliche Schlüssel dürfen
+   der `apps.json` selbst tragen (gleich streng gelesen, keine Geheimwerte darin; eine Fehlermeldung nennt nie etwas aus dem Inhalt; öffentliche Schlüssel dürfen
    hinein). Zugleich mit `TREFFPUNKT_APPS` (Pfad), leer oder ungültig: der Treffpunkt startet nicht. Ohne die
    Variable bleibt alles wie bisher; `TREFFPUNKT_MANDANTEN` wirkt weiter darauf.
 3. Danach das Gründerticket oder die Einladung des ersten Büro-Geräts der neuen App; `npm run entwickler --

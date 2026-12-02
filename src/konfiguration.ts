@@ -132,7 +132,7 @@ function appLesen(id: string, wert: unknown): AppEinstellung {
 }
 
 /** konfiguration/apps.json, strictly. */
-export function appsLesen(text: string): Apps {
+export function appsLesen(text: string, ausVariable = false): Apps {
   let roh: unknown;
   try {
     roh = JSON.parse(text);
@@ -143,7 +143,12 @@ export function appsLesen(text: string): Apps {
   if (!oben || !istObjekt(oben.apps)) throw new KonfigurationFehler('apps.json: Feld „apps“ fehlt');
   const apps = new Map<string, AppEinstellung>();
   for (const [id, wert] of Object.entries(oben.apps)) {
-    if (!APP.test(id)) throw new KonfigurationFehler(`App-Kennung ungültig: ${id}`);
+    // From the environment variable the content never appears in a message (only a file may be named).
+    if (!APP.test(id)) {
+      throw new KonfigurationFehler(
+        ausVariable ? 'App-Kennung ungültig' : `App-Kennung ungültig: ${id}`,
+      );
+    }
     apps.set(id, appLesen(id, wert));
   }
   if (apps.size === 0) throw new KonfigurationFehler('apps.json: keine App');

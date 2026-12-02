@@ -65,7 +65,10 @@ export function einstellungenLesen(
       throw new KonfigurationFehler('apps.json nicht lesbar');
     }
   }
-  const apps = mandantenUeberschreiben(appsLesen(text), env['TREFFPUNKT_MANDANTEN']);
+  const apps = mandantenUeberschreiben(
+    appsLesen(text, json !== undefined),
+    env['TREFFPUNKT_MANDANTEN'],
+  );
   const schluessel = schluesselLesen(env['TREFFPUNKT_SCHLUESSEL']);
   const schluesselAlt = (env['TREFFPUNKT_SCHLUESSEL_ALT'] ?? '')
     .split(',')
