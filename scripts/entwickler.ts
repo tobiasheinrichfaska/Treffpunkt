@@ -35,6 +35,20 @@ function rohAus(privat: KeyObject): string {
   ]).toString('base64url');
 }
 
+/** Whether the ticket may be sent there: https, or plain http to this very machine only. */
+export function hostErlaubt(host: string | undefined): host is string {
+  if (host === undefined) return false;
+  let u: URL;
+  try {
+    u = new URL(host);
+  } catch {
+    return false;
+  }
+  if (u.username !== '' || u.password !== '') return false;
+  if (u.protocol === 'https:') return true;
+  return u.protocol === 'http:' && (u.hostname === '127.0.0.1' || u.hostname === 'localhost');
+}
+
 /** Whether `pfad` lies in a git working tree (a `.git` in it or above): the key must not. */
 export function imRepo(pfad: string): boolean {
   let ordner = dirname(resolve(pfad));
@@ -160,9 +174,7 @@ async function main(): Promise<void> {
     console.log(JSON.stringify([p.eintrag]));
   } else if (befehl === 'auswertung') {
     const host = o.get('host');
-    if (!host?.startsWith('https://') && !host?.startsWith('http://127.0.0.1')) {
-      throw new Error('--host https://… fehlt');
-    }
+    if (!hostErlaubt(host)) throw new Error('--host https://… fehlt');
     const paar = schluesselHolen(datei, false);
     const antwort = await fetch(`${host}/v1/auswertung`, {
       method: 'POST',
