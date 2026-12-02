@@ -30,6 +30,38 @@ import {
 const SCHLUESSEL = Buffer.alloc(32, 7).toString('base64url');
 const APPS = readFileSync(new URL('../konfiguration/apps.json', import.meta.url), 'utf8');
 
+test('apps from the environment: TREFFPUNKT_APPS_JSON replaces the file, strictly, fail closed', () => {
+  const nieLesen = () => {
+    throw new Error('must not read a file');
+  };
+  const basis = { TREFFPUNKT_SCHLUESSEL: SCHLUESSEL };
+  const e = einstellungenLesen({ ...basis, TREFFPUNKT_APPS_JSON: APPS }, (p) =>
+    String(p).endsWith('stand.txt') ? 'abc\n' : nieLesen(),
+  );
+  assert.deepEqual([...e.apps.keys()], ['tkd', 'azp']);
+  // The tenants override still works on it.
+  const mehr = einstellungenLesen(
+    { ...basis, TREFFPUNKT_APPS_JSON: APPS, TREFFPUNKT_MANDANTEN: 'tkd=7' },
+    () => 'x',
+  );
+  assert.equal(mehr.apps.get('tkd')?.mandantenMax, 7);
+  const geheim = 'GEHEIMER-INHALT';
+  for (const env of [
+    { ...basis, TREFFPUNKT_APPS_JSON: APPS, TREFFPUNKT_APPS: '/x/apps.json' },
+    { ...basis, TREFFPUNKT_APPS_JSON: '' },
+    { ...basis, TREFFPUNKT_APPS_JSON: '  \n' },
+    { ...basis, TREFFPUNKT_APPS_JSON: geheim },
+    { ...basis, TREFFPUNKT_APPS_JSON: '{"apps":{}}' },
+  ]) {
+    assert.throws(
+      () => einstellungenLesen(env, () => APPS),
+      (fehler: unknown) =>
+        fehler instanceof KonfigurationFehler && !fehler.message.includes(geheim),
+      JSON.stringify(env),
+    );
+  }
+});
+
 test('settings: read strictly, anything wrong stops the start', () => {
   const lesen = (p: string | URL) =>
     String(p).endsWith('stand.txt') ? `${'c'.repeat(40)}\n` : APPS;
