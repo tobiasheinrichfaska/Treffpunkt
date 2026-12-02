@@ -69,6 +69,8 @@ export function aufbauen(
     mandanten?: { tkd?: number; azp?: number };
     /** Tenants per app for which only the new procedure holds. */
     streng?: { tkd?: string[]; azp?: string[] };
+    /** The secret (token key) of an earlier Treffpunkt: a restart keeps it, so its tickets still hold. */
+    schluessel?: Buffer;
     /** The developer's public keys and password entries (as the environment holds them). */
     entwickler?: { schluessel?: string[]; passwoerter?: unknown[] };
   } = {},
@@ -98,7 +100,7 @@ export function aufbauen(
       },
     }),
   );
-  const schluessel = randomBytes(32);
+  const schluessel = optionen.schluessel ?? randomBytes(32);
   const start = Date.UTC(2026, 10, 15, 12, 0, 0);
   const uhr = { ms: start, wand: optionen.wandStart ?? 0 };
   // Not the wall clock's epoch: a mix-up of the two clocks in the code shows in the tests.

@@ -111,6 +111,7 @@ test('every new refusal has its status and a German text', () => {
     'geraete-voll',
     'rolle-nicht-erlaubt',
     'sperrliste-voll',
+    'zu-viele-sperren',
     'entwickler-nicht-eingerichtet',
     'entwickler-ungueltig',
     'entwickler-abgelaufen',
@@ -787,7 +788,7 @@ test('the list of blocked devices and the blocks per hour are limited', async ()
     'again is no new entry',
   );
   assert.equal((await postNeu(a, bue, 'sperren', { geraet: id(2) })).status, 200);
-  assert.equal(art(await postNeu(a, bue, 'sperren', { geraet: id(3) })), 'zu-viele-einladungen');
+  assert.equal(art(await postNeu(a, bue, 'sperren', { geraet: id(3) })), 'zu-viele-sperren');
   a.uhr.ms += 3_600_001;
   assert.equal(art(await postNeu(a, bue, 'sperren', { geraet: id(3) })), 'sperrliste-voll');
   assert.equal(a.t.zaehlstand().gesperrt, 2);
