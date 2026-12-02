@@ -312,12 +312,28 @@ test('harmless edits keep the rules: comments, the order of the condition', () =
   }
 });
 
+/** The branches of the push trigger as a list, or undefined when it is not a plain one-line list
+ * under `on: push:` (anything else counts as wrong). */
+function pushBranches(text: string): string[] | undefined {
+  const alle = zeilen(text);
+  const on = alle.indexOf('on:');
+  const push = alle.indexOf('  push:', on);
+  if (on < 0 || push < 0) return undefined;
+  const treffer = /^ {4}branches: \[(.*)\]$/.exec(alle[push + 1] ?? '');
+  return treffer?.[1] !== undefined ? treffer[1].split(',').map((b) => b.trim()) : undefined;
+}
+
 test('the check runs for pushes to main and test only, and the package still only for main', () => {
-  assert.match(DATEI, /^ {4}branches: \[main, test\]$/m);
+  assert.deepEqual(pushBranches(DATEI)?.sort(), ['main', 'test']);
   // A push to `test` runs „Tests“, but the writing job keeps its main-only condition.
-  const ohneTest = DATEI.replace('branches: [main, test]', 'branches: [main]');
-  assert.notEqual(ohneTest, DATEI);
   assert.deepEqual(verstoesse(DATEI), []);
-  const jedeBranch = DATEI.replace('branches: [main, test]', "branches: ['**']");
-  assert.doesNotMatch(jedeBranch, /branches: \[main, test\]/);
+  for (const falsch of ["['**']", '[main, test, other]', '[main]', '[main, "**"]', '[test]']) {
+    const geaendert = DATEI.replace('branches: [main, test]', `branches: ${falsch}`);
+    assert.notEqual(geaendert, DATEI);
+    assert.notDeepEqual(pushBranches(geaendert)?.sort(), ['main', 'test'], falsch);
+  }
+  // Opening the writing job to every ref is still caught.
+  const offen = DATEI.replace("github.ref == 'refs/heads/main'", "github.ref != ''");
+  assert.notEqual(offen, DATEI);
+  assert.notDeepEqual(verstoesse(offen), []);
 });

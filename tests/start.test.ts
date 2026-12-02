@@ -52,6 +52,8 @@ test('apps from the environment: TREFFPUNKT_APPS_JSON replaces the file, strictl
     { ...basis, TREFFPUNKT_APPS_JSON: '  \n' },
     { ...basis, TREFFPUNKT_APPS_JSON: geheim },
     { ...basis, TREFFPUNKT_APPS_JSON: '{"apps":{}}' },
+    // Valid JSON with an invalid app id: the id comes from the content and stays out of the message.
+    { ...basis, TREFFPUNKT_APPS_JSON: JSON.stringify({ apps: { [geheim]: {} } }) },
   ]) {
     assert.throws(
       () => einstellungenLesen(env, () => APPS),
