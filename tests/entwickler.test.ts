@@ -5,7 +5,13 @@ import { mkdtempSync, readFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { gruenderticket, imRepo, passwortEintrag, schluesselHolen } from '../scripts/entwickler.ts';
+import {
+  gruenderticket,
+  hostErlaubt,
+  imRepo,
+  passwortEintrag,
+  schluesselHolen,
+} from '../scripts/entwickler.ts';
 import { entwicklerLesen } from '../src/konfiguration.ts';
 import { auswertungAusstellen, gruenderPruefen, passwortPasst } from '../src/zulassung.ts';
 
@@ -60,4 +66,22 @@ test('the password entry holds the hash, the end and the count — never the tex
   assert.throws(() => passwortEintrag('tkd', 'x', 91, 3, false, 0), /Tage/);
   assert.throws(() => passwortEintrag('tkd', 'x', 7, 0, false, 0), /Höchstens/);
   assert.throws(() => passwortEintrag('tkd', 'standard', 7, 3, false, 0), /Mandant/);
+});
+
+test('the evaluation ticket goes only to https or to this very machine, judged by the parsed host', () => {
+  for (const ok of ['https://mc-x.bunny.run', 'http://127.0.0.1:18080', 'http://localhost:8080']) {
+    assert.equal(hostErlaubt(ok), true, ok);
+  }
+  for (const nein of [
+    undefined,
+    '',
+    'http://127.0.0.1.evil.example',
+    'http://localhost.evil.example',
+    'http://127.0.0.1@evil.example',
+    'http://evil.example',
+    'ftp://127.0.0.1',
+    'mc-x.bunny.run',
+  ]) {
+    assert.equal(hostErlaubt(nein), false, String(nein));
+  }
 });

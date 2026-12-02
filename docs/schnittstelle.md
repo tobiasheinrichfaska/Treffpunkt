@@ -60,7 +60,7 @@ Gebaut in `src/`, jede Regel hat einen Test in `tests/`. Entscheidungen und Grü
 | Einladung | `e1.<app>.<bis>.<zufall>.<mac>` | `einladen` für ein altes Ticket, 10 Minuten, einmal (altes Verfahren) |
 | Zertifikat | `c1.<app>.<mandant>.<geraet>.<rolle>.<schluessel>.<bis>.<mac>` | beim Einschreiben und Erneuern mit Geräteschlüssel, **60 Tage** (erneuern ab Tag 30) |
 | Einladung (neu) | `e2.<app>.<mandant>.<einlader>.<rolle>.<bis>.<zufall>.<mac>` | `einladen` für ein Zertifikat, 10 Minuten, einmal |
-| Gründerticket | `g1.<app>.<mandant>.<bis>.<zufall>.<signatur>` | nur der Entwickler, höchstens 1 Stunde, einmal |
+| Gründerticket | `g1.<app>.<mandant>.<bis>.<zufall>.<signatur>` | nur der Entwickler, höchstens 1 Stunde, einmal (nur im RAM: nach einem Neustart bis zum Ablauf wieder nutzbar) |
 | Mandant | `^[a-z0-9-]{1,20}$`, nie `standard`; die bisherigen Geräte gehören zu `1` | Zertifikat, Einladung, Gründerticket |
 | Rolle | `buero`, `lb:<kennung>` oder `ohne` | Zertifikat |
 | Nachweis | `n1.<nutzlast>.<signatur>` | Login-Skript der Testzone, höchstens 5 Minuten, einmal |
@@ -301,9 +301,9 @@ Mandanten, ein `lb:<id>`-Gerät seine eigenen (auch sich), jedes Gerät sich sel
 `rolle-nicht-erlaubt`). Antwort `{"geraet", "gesperrt": true}`. Ein gesperrtes Gerät bekommt bei **jeder**
 Anfrage 403 `gesperrt` (anders als `zugang-abgelaufen` und `neue-fassung-noetig`); es gilt für das
 Zertifikat und für ein altes Ticket. Gehalten 90 Tage (so lange kann ein altes Ticket gelten; ein Zertifikat höchstens 60), nur im Arbeitsspeicher; 30 Sperren je Gerät und
-Stunde, 500 je Mandant (`sperrliste-voll`).
+Stunde (`zu-viele-sperren`, 429), 500 je Mandant (`sperrliste-voll`).
 
-**`auswertung`**, Körper `{"ticket": "a1.…"}`, vom Entwickler signiert (5 Minuten, einmal), ohne
+**`auswertung`**, Körper `{"ticket": "a1.…"}`, vom Entwickler signiert (höchstens 5 Minuten + 60 s Spielraum, einmal; nur im RAM, nach einem Neustart bis zum Ablauf wieder nutzbar), ohne
 `Origin` erlaubt (sein Werkzeug hat keine Seite): `{"laufzeitS", "mandanten": [{"app", "mandant", "geraete",
 "neu", "alt", "gesperrt", "altLetzteVorS", "streng"}]}`. Nur Zahlen, nie eine Kennung.
 

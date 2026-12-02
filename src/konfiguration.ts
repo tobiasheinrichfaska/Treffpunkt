@@ -52,7 +52,7 @@ const MIN_SCHLUESSEL_BYTES = 32;
 
 export class KonfigurationFehler extends Error {}
 
-/** A login script's public key from its raw form (as `npm run nachweis-schluessel` prints it). */
+/** A login script's public key from its raw form (as the key tool of the login script in the repo Testumgebung prints it). */
 export function oeffentlicherSchluessel(text: string): KeyObject {
   const roh = ROHSCHLUESSEL.test(text) ? Buffer.from(text, 'base64url') : undefined;
   if (!roh || roh.length !== 65 || roh[0] !== 0x04) {
@@ -132,7 +132,7 @@ function appLesen(id: string, wert: unknown): AppEinstellung {
 }
 
 /** konfiguration/apps.json, strictly. */
-export function appsLesen(text: string): Apps {
+export function appsLesen(text: string, ausVariable = false): Apps {
   let roh: unknown;
   try {
     roh = JSON.parse(text);
@@ -143,7 +143,12 @@ export function appsLesen(text: string): Apps {
   if (!oben || !istObjekt(oben.apps)) throw new KonfigurationFehler('apps.json: Feld „apps“ fehlt');
   const apps = new Map<string, AppEinstellung>();
   for (const [id, wert] of Object.entries(oben.apps)) {
-    if (!APP.test(id)) throw new KonfigurationFehler(`App-Kennung ungültig: ${id}`);
+    // From the environment variable the content never appears in a message (only a file may be named).
+    if (!APP.test(id)) {
+      throw new KonfigurationFehler(
+        ausVariable ? 'App-Kennung ungültig' : `App-Kennung ungültig: ${id}`,
+      );
+    }
     apps.set(id, appLesen(id, wert));
   }
   if (apps.size === 0) throw new KonfigurationFehler('apps.json: keine App');

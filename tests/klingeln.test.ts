@@ -45,6 +45,9 @@ test('known push services by exact host or subdomain', () => {
 test('look-alikes, http, ports and logins are refused', () => {
   for (const e of [
     'https://push.apple.com/x',
+    'https://.push.apple.com/x',
+    'https://.notify.windows.com/x',
+    'https://notify.windows.com/x',
     'https://evilpush.apple.com/x',
     'https://push.apple.com.boese.example/x',
     'https://fcm.googleapis.com.boese.example/x',

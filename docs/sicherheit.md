@@ -157,6 +157,8 @@ refusal, never an id or content“, „an internal error answers 500 and logs on
   bunny.
 - **Rest:** Nach einem Neustart ist diese Liste leer. Ein Nachweis (≤ 6 min) oder eine Einladung (10
   min) könnte innerhalb seiner Frist noch einmal genommen werden — aber nur von dem, der ihn hat.
+  Dasselbe gilt für Gründerticket (bis etwa 1 Stunde) und Auswertungsticket (etwa 6 Minuten): „einmal“ gilt nur im
+  RAM, nach einem Neustart sind sie innerhalb ihrer Frist wieder nutzbar (Test: „founder and evaluation tickets…“).
 
 ## Regeln und ihre Tests
 
@@ -282,7 +284,7 @@ mindestens einen Test.
 | Sperre wirkt auf Zertifikat und altes Ticket, ist nicht „abgelaufen“; Einladung eines Gesperrten gilt nicht; Sperrliste und Sperren je Stunde begrenzt | `zulassung.test.ts` „blocking: the office blocks…“, „blocking reaches a device with the old access“, „the list of blocked devices…“ |
 | Zertifikat 60 Tage; Sperre hält, ohne dass das Gerät erneuern kann; Schlüsselring prüft alt, stellt nur neu aus | `zulassung.test.ts` „a certificate lives 60 days…“, „a block is not renewed away…“, „the ring of secrets…“, `start.test.ts` |
 | Höchstzahl Geräte je Mandant; Register räumt nach 90 Tagen auf | `zulassung.test.ts` „a tenant holds at most 50 devices“, „a device nobody has heard from…“ |
-| Gründerticket und Auswertung: nur mit dem Entwicklerschlüssel, höchstens eine Stunde bzw. 5 Minuten, einmal | `zulassung.test.ts` „founder ticket…“, „the evaluation…“ |
+| Gründerticket und Auswertung: nur mit dem Entwicklerschlüssel, höchstens eine Stunde bzw. 5 Minuten (+ 60 s Spielraum), einmal (nur im RAM: nach einem Neustart wieder nutzbar, solange die Frist läuft) | `zulassung.test.ts` „founder ticket…“, „evaluation ticket: at most 300 s…“, „founder and evaluation tickets are single-use in RAM only…“, „the evaluation…“ |
 | Entwicklerpasswort: nur der Hash, Ablauf, Anzahl, nur solange der Mandant leer ist, Versuche begrenzt | `zulassung.test.ts` „developer password…“, `konfiguration.test.ts` |
 | `streng`: nur das neue Verfahren, „Neue Fassung nötig“ statt „gesperrt“ | `zulassung.test.ts` „`streng` for a tenant…“ |
 | Schlüssel des Entwicklers nie in einem Repo | `entwickler.test.ts` |
@@ -321,6 +323,19 @@ nicht mehr.
 - **Schlüsselring:** `TREFFPUNKT_SCHLUESSEL_ALT` (`<wert>@<JJJJ-MM-TT>`) lässt einen alten Geheimwert bis zu diesem Datum weiter prüfen (nie unterschreiben, danach von selbst wirkungslos),
   damit ein regelmäßiger Wechsel nicht alle Geräte hinauswirft (`docs/bereitstellen.md`).
 - **Die Höchstzahl 50 gilt nach einem Neustart erst wieder, wenn die Geräte sich melden.**
+- **Mandantenlimit und Geräte-Obergrenze nach einem Neustart:** Das Register ist leer; ein Gerät mit gültigem
+  Zugang oder Zertifikat wird beim ersten Melden ohne Prüfung dieser Grenzen eingetragen (`gesehen`). Ein Gründerticket
+  oder Passwort kann deshalb im Fenster nach dem Neustart einen *neuen* Mandanten anlegen, bevor der alte sich meldet;
+  danach hat die App mehr Mandanten als `mandanten` bis zum nächsten Neustart (Test: `aufnahme.test.ts`
+  „known limit: after a restart…“). Das braucht ein gültiges Ticket bzw. Passwort (Tobias' Schlüssel); Beschränkung
+  der Tiefe: je Mandant höchstens doppelt so viele Geräte wie erlaubt. Kein Umbau (er bräuchte Speicher: Entscheidung
+  zum dauerhaften Speicher oben).
+- **Verfügbarkeit der Zulassungswege (kein Zähler je Quelle):** Der Treffpunkt liest keine IPs. Versuche mit dem
+  Entwicklerpasswort (20 je App und Stunde) werden vor der Prüfung gezählt, die Auswertung (`*auswertung`, wie das
+  Einschreiben je Stunde) vor der Prüfung des Tickets. Wer Versuche schickt, kann beides für die Stunde aufbrauchen:
+  dann sind für diese App das Passwort-Einschreiben bzw. die Auswertung gesperrt (Antwort
+  `zu-viele-einschreibungen`). Die Wege der Geräte (Zertifikat, Einladung) sind davon nicht betroffen. Gewollt: sonst
+  ließe sich das Passwort durch Raten prüfen. Abhilfe: warten oder neu starten.
 - **Ein Gerät mit altem Ticket kann beim Erneuern einen eigenen Schlüssel einsetzen** und bekommt dafür
   ein Zertifikat unter seiner Kennung; wer ein altes Ticket stiehlt, kann das auch. Danach gelten
   beide, bis das alte abläuft. Erst `streng` schließt das.

@@ -97,9 +97,12 @@ Next, in this order (`docs/plan.md` § 7):
 ## Rules
 
 - Product text (README, plan, docs, manual tests) German; code, comments, commits English.
-- Changes only by pull request from a `claude/` branch. A session merges its own PR once „Tests“ is
-  green (Tobias 2026-11-15: „merge du vorerst eigenständig“); a change to `docs/wochenpruefung.md`
-  only when Tobias says so for that change.
+- **Branches (Tobias 2026-11-28):** changes only by pull request from a `claude/` branch cut from `test`,
+  with the PR **to `test`**. A session merges its own PR into `test` once „Tests“ is green. **`test` →
+  `main` only on Tobias' instruction or after asking him.** „Tests“ runs on pushes to `main` and `test`
+  and on pull requests; the image is still built and pushed **only** for a push to `main` (so no new
+  image exists before that). A change to `docs/wochenpruefung.md` only when Tobias says so for that
+  change. (Replaces „merge du vorerst eigenständig“ into `main`.)
 - Never in this repo or a report: API keys, passwords, tokens, the Treffpunkt's secret, private keys,
   tester names. Only their names and where they are stored. Public keys may be committed.
 - Nothing about content is stored or logged: the container's output holds counts and error kinds
@@ -117,8 +120,7 @@ Next, in this order (`docs/plan.md` § 7):
 - **Quality loop (Tobias 2026-11-15):** every round of fixes is followed by a new round of quality
   audit → refutation agents (each finding is handed to an agent that tries to disprove it against the
   code; only findings that survive count) → fixes with a test that fails before, until an audit comes
-  back clean. Merge regularly: each round that is green on „Tests“ is merged (Tobias 2026-11-15:
-  „merge du vorerst eigenständig“; this includes `docs/wochenpruefung.md` only when Tobias says so
+  back clean. Merge regularly: each round that is green on „Tests“ is merged into `test` (see Branches; this includes `docs/wochenpruefung.md` only when Tobias says so
   for that change).
 
 ## Project Directory
@@ -137,7 +139,7 @@ Next, in this order (`docs/plan.md` § 7):
 | `docs/wochenpruefung.md` | Weekly review list (German): bunny docs/prices, open bunny points, Node 24, push service hosts |
 | `konfiguration/apps.json` | The apps served: name, allowed origins (CORS), public keys of the login scripts, `einladen`, blocked ids, `mandanten` (how many groups the app may open: `azp` 1, `tkd` 0) — no secrets |
 | `src/server.ts` | Container start: puts the parts of `src/start.ts` together, listens, SIGTERM |
-| `src/start.ts` | The start in testable parts: `einstellungenLesen` (fail closed), `uhrenAnlegen`, `treffpunktFuer`, `zeitgeberStarten` (tidy up every second, counts every 5 minutes) |
+| `src/start.ts` | The start in testable parts: `einstellungenLesen` (fail closed; the apps from `TREFFPUNKT_APPS` (file path) or `TREFFPUNKT_APPS_JSON` (the content itself), never both), `uhrenAnlegen`, `treffpunktFuer`, `zeitgeberStarten` (tidy up every second, counts every 5 minutes) |
 | `src/http.ts` | HTTP around the rules: the head is judged first (`vorpruefen`), then the body up to the endpoint's limit within 14 s; no query in the address; refusals with the usual headers; internal errors without text |
 | `src/treffpunkt.ts` | The rules without HTTP: `treffpunktAnlegen` → `vorpruefen` (the head: path, method, origin, type, access, body limit), `behandeln` (all endpoints, CORS, refusals `FEHLER`), `ablehnen`, `aufraeumen`, `zaehlstand`; two clocks (`takt` monotonic for waiting/presence/counters; tokens judged by max(wall clock, start + monotonic time), invitations made and judged by start + monotonic time alone) |
 | `src/postfach.ts` | Mailboxes in RAM per app and device, 30 s, limits, presence |
@@ -156,7 +158,7 @@ Next, in this order (`docs/plan.md` § 7):
 | `scripts/einladung.ts` | `einladungAus`: what the probe takes for `--einladung` — an `e1.…` invitation or the Trainerbuch's `#neu=` link carrying one (field `tp`), tested |
 | `scripts/probe.ts` | `npm run probe -- --host … [--stand <commit>] [--einladung …]`: checks a running Treffpunkt from outside (which image runs, CORS, cache, refusals; with an invitation drop/collect, presence, a 4 MB drop, ringing) |
 | `Dockerfile`, `.dockerignore` | The image: `node:24-alpine`, only `package.json`, `src/`, `konfiguration/`, `stand.txt` (the commit, build-arg `STAND`, answered by `/gesund`), user `node`, port 8080 |
-| `.github/workflows/tests.yml` | Check „Tests“ (types, lint, format, tests), then „Image“ (only for a push to `main`: build, start, `/gesund`, push to ghcr.io; the only job that may write the package) or, on a PR, „Image-Probe“ (build, start, no push) |
+| `.github/workflows/tests.yml` | Check „Tests“ (on push to `main` and `test`, and on PRs; types, lint, format, tests), then „Image“ (only for a push to `main`: build, start, `/gesund`, push to ghcr.io; the only job that may write the package) or, on a PR, „Image-Probe“ (build, start, no push) |
 | `manual_tests/` | Human-tester instructions (German) |
 
 ## Tests
@@ -166,7 +168,7 @@ npm ci
 npm run typecheck
 npm run lint
 npm run format:check
-npm test            # 184 tests on 2026-11-21
+npm test            # 191 tests on 2026-12-02
 ```
 
 Local end-to-end: start `TREFFPUNKT_SCHLUESSEL=… PORT=18080 node src/server.ts`, make an invitation
@@ -191,6 +193,7 @@ with that key (`einladungAusstellen` in `src/zugang.ts`), then
 - **Image tags can be overwritten:** only the job „Image“ (push to `main`) has `packages: write`, but a
   PR of this repo could edit the workflow and push a tag; Freigabe checks no digest
   (`docs/sicherheit.md`, § 5).
+- **Single use of founder and evaluation tickets is kept in RAM only:** after a restart a `g1` (up to about 1 h) or an `a1` (about 6 min) can be taken again within its time.
 - **Single use of proofs and invitations is kept in RAM:** after a restart one could be taken again
   within its time (≤ 6 / 10 minutes).
 - **No limit per IP** (the Treffpunkt reads no IPs); floods without access are left to bunny's edge.
@@ -203,6 +206,13 @@ with that key (`einladungAusstellen` in `src/zugang.ts`), then
 - **One proof key for both apps:** `tkd` and `azp` share the login scripts' key pair (one per
   bunny account, Testumgebung). A proof says which app it is for; a leaked private key would let
   someone enrol devices for both (they still see no data without the app's own trust).
+- **After a restart the limits of groups (`mandanten`) and devices are not enforced for devices that
+  report in again:** the register is empty, so a founder ticket or password can open a new tenant
+  first, and the old tenant's devices are then taken as they are (two tenants at limit 1 until the
+  next restart; test in `tests/aufnahme.test.ts`; `docs/sicherheit.md`).
+- **Password attempts (20 per app and hour) and evaluation requests are counted before they are
+  checked and per app, not per source** (no IPs): flooding them blocks the password enrolment or
+  the evaluation for the hour; devices' own ways are unaffected (`docs/sicherheit.md`).
 - **Blocking a device** needs a new image (`gesperrt` in `apps.json`) or a new secret (everyone
   enrols again).
 - **A request whose headers take over 10 s** gets Node's bare 408 without CORS (the app treats it as a

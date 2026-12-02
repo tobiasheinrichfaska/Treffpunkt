@@ -39,21 +39,36 @@ function standLesen(lesen: (pfad: URL) => string): string {
 }
 
 /** Environment: TREFFPUNKT_SCHLUESSEL (secret, at bunny only), PORT (default 8080), TREFFPUNKT_APPS
- * (default konfiguration/apps.json next to src/), TREFFPUNKT_SCHLUESSEL_ALT (old secrets still accepted until a date, `<wert>@<JJJJ-MM-TT>`, comma separated, optional), TREFFPUNKT_ENTWICKLER_SCHLUESSEL (the developer's
+ * (default konfiguration/apps.json next to src/) or instead TREFFPUNKT_APPS_JSON (the content itself, read as strictly; both set, or an empty one, stops the start), TREFFPUNKT_SCHLUESSEL_ALT (old secrets still accepted until a date, `<wert>@<JJJJ-MM-TT>`, comma separated, optional), TREFFPUNKT_ENTWICKLER_SCHLUESSEL (the developer's
  * public keys) and TREFFPUNKT_ENTWICKLER_PASSWOERTER (hashes only), both optional. Anything wrong throws KonfigurationFehler. */
 export function einstellungenLesen(
   env: Readonly<Record<string, string | undefined>>,
   lesen: (pfad: string | URL) => string = (p) => readFileSync(p, 'utf8'),
 ): Einstellungen {
-  const pfad =
-    env['TREFFPUNKT_APPS'] ?? fileURLToPath(new URL('../konfiguration/apps.json', import.meta.url));
-  let text: string;
-  try {
-    text = lesen(pfad);
-  } catch {
-    throw new KonfigurationFehler('apps.json nicht lesbar');
+  const json = env['TREFFPUNKT_APPS_JSON'];
+  if (json !== undefined && env['TREFFPUNKT_APPS'] !== undefined) {
+    throw new KonfigurationFehler('TREFFPUNKT_APPS und TREFFPUNKT_APPS_JSON zugleich gesetzt');
   }
-  const apps = mandantenUeberschreiben(appsLesen(text), env['TREFFPUNKT_MANDANTEN']);
+  if (json !== undefined && json.trim() === '') {
+    throw new KonfigurationFehler('TREFFPUNKT_APPS_JSON ist leer');
+  }
+  let text: string;
+  if (json !== undefined) {
+    text = json;
+  } else {
+    const pfad =
+      env['TREFFPUNKT_APPS'] ??
+      fileURLToPath(new URL('../konfiguration/apps.json', import.meta.url));
+    try {
+      text = lesen(pfad);
+    } catch {
+      throw new KonfigurationFehler('apps.json nicht lesbar');
+    }
+  }
+  const apps = mandantenUeberschreiben(
+    appsLesen(text, json !== undefined),
+    env['TREFFPUNKT_MANDANTEN'],
+  );
   const schluessel = schluesselLesen(env['TREFFPUNKT_SCHLUESSEL']);
   const schluesselAlt = (env['TREFFPUNKT_SCHLUESSEL_ALT'] ?? '')
     .split(',')

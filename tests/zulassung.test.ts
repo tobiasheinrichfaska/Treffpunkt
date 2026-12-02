@@ -111,6 +111,7 @@ test('every new refusal has its status and a German text', () => {
     'geraete-voll',
     'rolle-nicht-erlaubt',
     'sperrliste-voll',
+    'zu-viele-sperren',
     'entwickler-nicht-eingerichtet',
     'entwickler-ungueltig',
     'entwickler-abgelaufen',
@@ -340,6 +341,50 @@ test('founder ticket: a first device of a new tenant, office role, introduced by
     art(await post(a, 'einschreiben', { gruender: t, geraetSchluessel: k })),
     'verbraucht',
   );
+});
+
+test('evaluation ticket: at most 300 s (+60 s margin) ahead; the founder ticket keeps its hour', async () => {
+  const e = entwicklerPaar();
+  const a = aufbauen({ entwickler: { schluessel: [e.roh] } });
+  const ausw = async (plus: number) =>
+    art(
+      await post(
+        a,
+        'auswertung',
+        { ticket: auswertungAusstellen(e.privat, jetztS(a) + plus) },
+        { herkunft: null },
+      ),
+    );
+  assert.equal(await ausw(3600), 'entwickler-abgelaufen');
+  assert.equal(await ausw(361), 'entwickler-abgelaufen');
+  const ok = await post(
+    a,
+    'auswertung',
+    { ticket: auswertungAusstellen(e.privat, jetztS(a) + 360) },
+    { herkunft: null },
+  );
+  assert.equal(ok.status, 200, JSON.stringify(ok.daten));
+  const g = await post(a, 'einschreiben', {
+    gruender: gruenderAusstellen(e.privat, { app: 'tkd', mandant: '2', bis: jetztS(a) + 3600 }),
+    geraetSchluessel: neuesGeraet().paar.roh,
+  });
+  assert.equal(g.status, 201, JSON.stringify(g.daten));
+});
+
+test('founder and evaluation tickets are single-use in RAM only: a new Treffpunkt on the same clock takes them again', async () => {
+  const e = entwicklerPaar();
+  const a = aufbauen({ entwickler: { schluessel: [e.roh] } });
+  const g = gruenderAusstellen(e.privat, { app: 'tkd', mandant: '2', bis: jetztS(a) + 600 });
+  const t = auswertungAusstellen(e.privat, jetztS(a) + 300);
+  const gerät = () => ({ gruender: g, geraetSchluessel: neuesGeraet().paar.roh });
+  assert.equal((await post(a, 'einschreiben', gerät())).status, 201);
+  assert.equal(art(await post(a, 'einschreiben', gerät())), 'verbraucht');
+  assert.equal((await post(a, 'auswertung', { ticket: t }, { herkunft: null })).status, 200);
+  assert.equal(art(await post(a, 'auswertung', { ticket: t }, { herkunft: null })), 'verbraucht');
+  // A restart empties the list: the same tickets work again inside their time.
+  const b = aufbauen({ entwickler: { schluessel: [e.roh] } });
+  assert.equal((await post(b, 'einschreiben', gerät())).status, 201);
+  assert.equal((await post(b, 'auswertung', { ticket: t }, { herkunft: null })).status, 200);
 });
 
 test('founder ticket: refused with another key, when expired, too long-lived, without a key or for another origin', async () => {
@@ -743,7 +788,7 @@ test('the list of blocked devices and the blocks per hour are limited', async ()
     'again is no new entry',
   );
   assert.equal((await postNeu(a, bue, 'sperren', { geraet: id(2) })).status, 200);
-  assert.equal(art(await postNeu(a, bue, 'sperren', { geraet: id(3) })), 'zu-viele-einladungen');
+  assert.equal(art(await postNeu(a, bue, 'sperren', { geraet: id(3) })), 'zu-viele-sperren');
   a.uhr.ms += 3_600_001;
   assert.equal(art(await postNeu(a, bue, 'sperren', { geraet: id(3) })), 'sperrliste-voll');
   assert.equal(a.t.zaehlstand().gesperrt, 2);
@@ -971,6 +1016,33 @@ test('`streng` for a tenant: only the new procedure; the old gets „new version
   );
   // The other app, and other tenants of this app, are not touched.
   assert.equal((await einschreiben(a, 'azp')).zugang.startsWith('z1.azp.'), true);
+});
+
+test('an app only on the new procedure from the start: no proof key, founder ticket, then invitation', async () => {
+  const e = entwicklerPaar();
+  const a = aufbauen({
+    ohneNachweisTkd: true,
+    streng: { tkd: ['1'] },
+    entwickler: { schluessel: [e.roh] },
+  });
+  assert.equal(a.apps.get('tkd')?.nachweisSchluessel.length, 0);
+  // The login script's proof is no way in (no key set up for the app).
+  assert.equal(
+    art(await einschreibenMitSchluessel(a, neuesGeraet())),
+    'nachweis-nicht-eingerichtet',
+  );
+  const g = neuesGeraet();
+  const erst = await einschreibenMitGruender(a, g, e, '1');
+  assert.equal(erst.status, 201, JSON.stringify(erst.daten));
+  assert.equal(g.rolle, 'buero');
+  assert.equal(g.zugang, undefined);
+  assert.equal((await postNeu(a, g, 'ping', {})).status, 200);
+  const weiteres = await eingeladen(a, g, 'lb:anna');
+  assert.equal(weiteres.zugang, undefined);
+  assert.equal(weiteres.rolle, 'lb:anna');
+  assert.equal((await postNeu(a, weiteres, 'ping', {})).status, 200);
+  const liste = await postNeu(a, g, 'geraete', {});
+  assert.equal((liste.daten['geraete'] as unknown[]).length, 2);
 });
 
 test('`streng` turns a device with an old access away at once, also one issued before', async () => {
