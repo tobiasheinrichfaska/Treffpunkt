@@ -135,6 +135,7 @@ Next, in this order (`docs/plan.md` § 7):
 | `docs/bunny-protokoll.md` | What was set at bunny when (German) |
 | `docs/bereitstellen.md` | How a change goes live, what Tobias does by hand, changing the secret, blocking, probe, costs (German) |
 | `docs/auftrag-image-von-hand.md` | Aufträge (German) für Claude Code am PC (Image aus einem Commit bauen und nach ghcr.io schieben, solange GitHub keine Actions-Minuten hat), Claude in Chrome (Tag bei bunny umstellen), Cloud-Sitzung (von außen prüfen) |
+| `docs/auftrag-relay-voll.md` | Auftrag (German, small): the wire word of „Treffpunkt voll“ becomes `relay-voll` (as in the `device-sync` protocol document) |
 | `docs/freigabe-auftrag.md` | Brief for Claude Code in Freigabe (German): roll out the container image after a green „Tests“ |
 | `docs/wochenpruefung.md` | Weekly review list (German): bunny docs/prices, open bunny points, Node 24, push service hosts |
 | `konfiguration/apps.json` | The apps served: name, allowed origins (CORS), public keys of the login scripts, `einladen`, blocked ids, `mandanten` (how many groups the app may open: `azp` 1, `tkd` 0) — no secrets |
